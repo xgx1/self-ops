@@ -13,7 +13,6 @@ DSH 技能分组仓：**self-ops**
 - `baidupcs-cli`
 - `fcitx-voice-input`
 - `git-pull-commit-push`
-- `headroom-provider-onboard`
 - `local-git-archive-server`
 - `local-llm-amd`
 - `modelscope-daily`

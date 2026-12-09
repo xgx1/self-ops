@@ -43,14 +43,13 @@ Shift+Alt_L（~/.config/fcitx5/conf/vinput.conf 的 [TriggerKey]）
 - 配置唯一来源 `~/.config/vinput/config.json`，**一律用 CLI 改，别手改 JSON**（改完 `systemctl --user restart vinput-daemon`）。
 - 场景：`__raw__`（纯 ASR，不走 LLM）/ **`polish`=Markdown 整理（当前激活）** / `__command__`（口令改写选中文本）。
   切换：`vinput scene use <id>`；当前激活看 `vinput scene list` 的 `[*]`。
-- LLM：provider `deepseek` → `http://127.0.0.1:8787/v1`（`headroom-deepseek.service`）→ api.deepseek.com，
+- LLM：provider `deepseek` → `https://api.deepseek.com/v1`，
   模型 `deepseek-flash`，`extra_body` 合并 `reasoning_effort:low` + `thinking.type:enabled`，timeout 120s。
-- 客户端必须自己带 key（headroom 只转发）。key 与 `~/.dsh/.credentials.yaml` 的 `DEEPSEEK_API_KEY` 一致，
+- key 与 `~/.dsh/.credentials.yaml` 的 `DEEPSEEK_API_KEY` 一致，
   但 **config.json 里是明文存储**——注意备份文件同样含明文。
 - `polish` 与 `__command__` 均 `raw_cand=false` + `raw_prev=false`，`count` 默认 1
   → 候选恒为 1（只有 LLM 结果）→ **说完直接上屏，零手动选择**；LLM 失败时 daemon 回退原文，仍是单候选自动上屏。
   想手动挑就 `--raw-cand true`（原文变第 1 项默认焦点）。
-- 其他本机 headroom：`8788` sensenova、`8789` stepfun。vinput 只配了 8787。
 
 ## daemon 日志：能看什么、看不见什么
 
@@ -154,20 +153,18 @@ LLM 段失败时 vinput **退回原始 ASR 文本照常上屏**，表现为「�
 
 ```bash
 journalctl --user -u vinput-daemon --no-pager | grep -iE 'processing error|no valid candidates|failed after' | tail -8
-ss -ltnp | grep 8787                                        # headroom-deepseek 活着没有
 KEY=$(grep -m1 'DEEPSEEK_API_KEY' ~/.dsh/.credentials.yaml | sed -E 's/^[^:]+:\s*//')
 curl -sS --noproxy '*' -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
   -d '{"model":"deepseek-flash","thinking":{"type":"enabled"},"reasoning_effort":"low","max_tokens":256,
        "messages":[{"role":"user","content":"你好"}]}' -w '\nHTTP:%{http_code}\n' \
-  http://127.0.0.1:8787/v1/chat/completions | tail -3
+  https://api.deepseek.com/v1/chat/completions | tail -3
 ```
 
 - `failed after 60002.8ms: Timeout was reached`：LLM 请求超时（实测值 60s，不是 CLI 的 10s）。
 - `returned no valid candidates`：HTTP 200 但没解析出候选，看「LLM 请求的真实形态」。
 - `Could not connect to server`：端点没起（历史上有过 `provider=local url=http://localhost:20128/v1` 这种错配）。
-- `HTTP:429` + quota exceeded = 套餐额度用尽。旧 `scnet` 链路（127.0.0.1:8789）就是这么死的，
-  该 provider、systemd 单元、含旧 key 的备份已全清。**注意 8789 现在被 `headroom-step` 占用了**，别再往那指。
-- curl 通但 vinput 慢：headroom 在高负载时会把小请求拖很久（实测 v4-pro 出现过 76s）。语音场景用 `deepseek-flash`。
+- `HTTP:429` + quota exceeded = 套餐额度用尽。
+- 语音场景请用 `deepseek-flash`（高思考模型耗时会把语音上屏拖慢）。
 - **别用 `vinput llm test` 当判据**：它约 10s 硬编码超时，链路正常也会误报 `Timeout was reached`。
 
 ## 症状 C：说一大段只回来几个字 / 结果像半截
@@ -257,7 +254,7 @@ journalctl --user -u vinput-daemon --since "-1 min" --no-pager | grep -E 'negoti
 
 1. 把「要说的话」当「对自己的指令」执行——口述"帮我列个表"，LLM 直接回一张表。
 2. 输出形态不符预期——用户要的是 **Markdown 分条**，不是纯文本净稿。
-3. 名词识别错却不更正（`head room`→`headroom`）；但要加护栏「判断不出就保留，不许编造」。
+3. 名词识别错却不更正（如 `deepseek flash`→`deepseek-flash`）；但要加护栏「判断不出就保留，不许编造」。
 4. 口述顺序本来就是乱的（先说第三点再补第一点）——必须要求按逻辑重排。
    注意别提"顺序照原文"，那与需求相反。
 5. **漏了「逐字保真」= 口述被改写成简报**（2026-09-18 复发过），是「说一大段只回几个字」的头号嫌疑。

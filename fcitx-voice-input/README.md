@@ -33,7 +33,7 @@
 快捷键  Shift+Alt_L（[TriggerKey]，~/.config/fcitx5/conf/vinput.conf）
 配置    ~/.config/vinput/config.json（明文含 key；一律用 CLI vinput 改，改完 restart daemon）
 模型    x-asr-1920ms-streaming-zipformer-transducer-zh-en-punct → ~/.model/vinput/
-LLM     provider deepseek → 127.0.0.1:8787（headroom-deepseek）→ api.deepseek.com
+LLM     provider deepseek → https://api.deepseek.com/v1
 场景    polish（激活，Markdown 整理）/ __raw__ / __command__
 版本    fcitx5-vinput 2.3.26-1
 ```
