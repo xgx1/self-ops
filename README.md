@@ -11,11 +11,16 @@ DSH 技能分组仓：**self-ops**
 - `aliyunpan-cli-setup-login`
 - `baidupcs-batch-pipeline`
 - `baidupcs-cli`
+- `build-package`
+- `deploy-release`
 - `fcitx-voice-input`
+- `git-commit-all-to-remote`
 - `git-pull-commit-push`
+- `git-pull-upstream-latest`
 - `local-git-archive-server`
 - `local-llm-amd`
 - `modelscope-daily`
+- `release-pipeline`
 - `scanned-doc-ocr-extraction`
 - `strip-cpp-comments`
 - `video-transcribe-cn-env`
