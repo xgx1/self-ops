@@ -20,6 +20,7 @@ DSH 技能分组仓：**self-ops**
 - `local-git-archive-server`
 - `local-llm-amd`
 - `modelscope-daily`
+- `project-park`
 - `release-pipeline`
 - `scanned-doc-ocr-extraction`
 - `strip-cpp-comments`
