@@ -42,6 +42,12 @@ function classifySession({ running, pinned, eventCount, userPromptCount, assista
   return 'review'
 }
 
+function parseArchivedArg(value) {
+  if (value === undefined || value === '' || value === 'true' || value === '1' || value === 'on') return true
+  if (value === 'false' || value === '0' || value === 'off') return false
+  throw new Error(`set-archived expects true or false, got: ${value}`)
+}
+
 function findWorkspace(wsJson, targetDir) {
   const targets = canonPaths(targetDir)
   for (const [id, row] of Object.entries(wsJson.tables?.workspaces ?? {})) {
@@ -186,6 +192,24 @@ async function cmdArchive(sessionIds) {
   if (results.some((r) => !r.ok)) process.exitCode = 1
 }
 
+async function cmdSetArchived(targetDir, valueArg) {
+  if (!targetDir) throw new Error('usage: dsh-sessions.mjs set-archived <project-dir> [true|false]')
+  const archived = parseArchivedArg(valueArg)
+  const wsJson = JSON.parse(fs.readFileSync(WS_FILE, 'utf8'))
+  const ws = findWorkspace(wsJson, targetDir)
+  if (!ws) throw new Error(`no DSH workspace registered for ${path.resolve(targetDir)}`)
+  const token = getProdToken()
+  if (!token) throw new Error('cannot read ~/.dsh/.web-token; is dsh-web running?')
+  const value = await rpcValue(PORT, token, 'workspace/setArchived', {
+    request: { workspaceId: ws.workspaceId, archived },
+  }, { timeoutMs: 15000 })
+  console.log(JSON.stringify({
+    workspaceId: ws.workspaceId,
+    path: ws.path,
+    archived: value?.workspace?.archived ?? archived,
+  }, null, 2))
+}
+
 function selfTest() {
   assert.equal(classifySession({ running: false, pinned: false, eventCount: 0, userPromptCount: 0, assistantReplyCount: 0 }), 'auto-trash')
   assert.equal(classifySession({ running: false, pinned: false, eventCount: 15, userPromptCount: 1, assistantReplyCount: 0 }), 'auto-trash')
@@ -197,6 +221,10 @@ function selfTest() {
   assert.equal(isRealUserMessage({ type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] } }), true)
   assert.equal(isRealUserMessage({ type: 'user/message', data: { content: [{ type: 'text', text: '<system-reminder>x</system-reminder>' }] } }), false)
   assert.equal(extractText([{ type: 'reasoning', text: 'secret' }, { type: 'text', text: 'answer' }]), 'answer')
+  assert.equal(parseArchivedArg(undefined), true)
+  assert.equal(parseArchivedArg('true'), true)
+  assert.equal(parseArchivedArg('false'), false)
+  assert.throws(() => parseArchivedArg('maybe'))
   console.log('self-test OK')
 }
 
@@ -205,7 +233,8 @@ if (cmd === '--self-test') selfTest()
 else if (cmd === 'list') await cmdList(args[0])
 else if (cmd === 'inspect') await cmdInspect(args[0], args[1])
 else if (cmd === 'archive') await cmdArchive(args)
+else if (cmd === 'set-archived') await cmdSetArchived(args[0], args[1])
 else {
-  console.error('usage: dsh-sessions.mjs <list <dir> | inspect <sid> [n] | archive <sid...> | --self-test>')
+  console.error('usage: dsh-sessions.mjs <list <dir> | inspect <sid> [n] | archive <sid...> | set-archived <dir> [true|false] | --self-test>')
   process.exit(2)
 }

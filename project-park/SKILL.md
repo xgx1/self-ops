@@ -5,7 +5,7 @@ description: Use when 用户要求停放项目、冷归档项目、清理项目�
 
 # 项目停放与目录清空（Git / 百度网盘 / DSH 会话）
 
-把一个暂时不开发的项目安全收尾并释放磁盘空间：**盘点 Git 与大文件 → 归档 DSH 会话 → 提交/建本地 gitserver 并推送 → 大文件传百度网盘 → 校验备份后清空目录，保留空目录壳与 DSH 工作区以便日后一键还原**。
+把一个暂时不开发的项目安全收尾并释放磁盘空间：**盘点 Git 与大文件 → 归档 DSH 会话 → 提交/建本地 gitserver 并推送 → 大文件传百度网盘 → 校验备份后清空目录，保留空目录壳并给 DSH 工作区打归档标记以便日后一键还原**。
 
 底层细节直接复用已有技能，不在此重复：
 - 裸库双推 / Git LFS / Codeup 断连：`local-git-archive-server`（注意本机权威裸库根是 `/mnt/Storage/gitserver/`，不是旧文档里的 `~/GitServer`）
@@ -19,7 +19,7 @@ description: Use when 用户要求停放项目、冷归档项目、清理项目�
    - **已传百度网盘且校验一致**：`baidupcs ls` 确认远端文件存在、大小非 0 且与本地一致。
    - **明确可再生的构建缓存**：见 §5 缓存白名单。
    - **无备份的本地独有文件**（如 `.env`、凭据、未入库个人笔记/独有素材）：**绝不自动删**，单列清单问用户（传网盘 / 移走 / 保留 / 确认删除）。
-3. **保留空目录壳 + 保留 DSH 工作区**：清空目录内容，但**保留项目根目录本身为空目录**，且不动 `~/.dsh/storages/workspace.json` 中的工作区条目——日后直接 `git clone <remote> .` 原位恢复。
+3. **保留空目录壳 + 保留 DSH 工作区并标记归档**：清空目录内容，但**保留项目根目录本身为空目录**，也不删 `~/.dsh/storages/workspace.json` 中的工作区条目。清空后通过 `scripts/dsh-sessions.mjs set-archived "$PROJECT" true`（或侧边栏工作区右键「归档工作区」）给该工作区打上 `archived` 标记：它仍留在工作区列表，但排到未归档工作区之后，默认「隐藏已归档」过滤器下连同其会话一起隐藏，切到显示已归档时文件夹与名字置灰。日后恢复时右键「取消归档工作区」，再 `git clone <remote> .` 原位还原。
 4. **DSH 会话归档只走活 RPC、不碰运行中会话**：一律用本技能自带的 `scripts/dsh-sessions.mjs` 调 `127.0.0.1:10001` 的 `workspace/archiveSession`（不手改运行中的 `workspace.json`，不传 `stopActivity: true`）。仅对 `bucket=auto-trash`（未运行 + 未置顶 + 0 用户提问或 0 助手回复）可直接归档；其余会话列分类表请用户确认。
 5. **遵守 `/mnt/Storage/gitserver/` 提交闸门**：新建裸库必须跑 `sh hooks/install.sh`（装 `pre-receive` 与 `logAllRefUpdates=always`）。`pre-receive` 拒收构建缓存、安装包/签名材料、密钥以及 >50MB 非 LFS blob；大素材走 LFS（复制 `/mnt/Storage/gitserver/lfs-template.gitattributes`）或分流百度网盘。
 
@@ -73,6 +73,7 @@ node ~/.dsh/skills/project-park/scripts/dsh-sessions.mjs inspect <sessionId> 12
 
 ## 阶段 2：处理 DSH 会话
 
+- 这里只归档会话（`workspace/archiveSession`）；工作区自身的 `archived` 标记是另一件事，只在阶段 5 清空目录后设置。
 - `auto-trash`（未运行、未置顶、0 提问或 0 回复）直接归档；其余经用户确认的已完成/无用会话一并归档：
 
 ```bash
@@ -150,11 +151,19 @@ find "$PROJECT" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 ls -la "$PROJECT"
 ```
 
+清空完成后给工作区打归档标记并核对（要求生产实例已包含 `workspace/setArchived`；也可直接在侧边栏工作区右键「归档工作区」）：
+
+```bash
+node ~/.dsh/skills/project-park/scripts/dsh-sessions.mjs set-archived "$PROJECT" true
+# 输出应为 {"workspaceId":"...","path":"...","archived":true}
+```
+
 ## 交付回执
 
 停放完成后，把以下信息一次性交给用户（便于以后快速部署回来）：
 
 - **项目目录与工作区**：路径（确认目录已保留为空壳 / 或注明保留的独有文件）+ DSH `workspaceId` 保留未删。
+- **工作区归档标记**：`archived: true`（已排到列表最后、默认过滤器隐藏）；恢复时在工作区右键「取消归档工作区」或 `dsh-sessions.mjs set-archived "$PROJECT" false`，再按下面的命令还原。
 - **Git 存档**：remote 列表（local gitserver / 远程）、分支、最终 commit SHA、一键还原命令：
   `git clone <remote_url> "<项目目录>"`（或 `cd "<项目目录>" && git clone <remote_url> .`）。
 - **百度网盘存档**：远端路径与已校验文件清单（无则写「无」）。
