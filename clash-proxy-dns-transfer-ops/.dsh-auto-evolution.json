@@ -1,0 +1,23 @@
+{
+  "generatedBy": "dsh-auto-evolution",
+  "name": "clash-proxy-dns-transfer-ops",
+  "requestedName": "clash-proxy-dns-transfer-ops",
+  "description": "本机 Clash/mihomo 代理与 DNS 分流配置规范、大文件后台传输与数据抢救的操作约定",
+  "scope": "generic",
+  "projectPath": null,
+  "fallback": null,
+  "line": "memory",
+  "source": "user/memories/preferences/赵世宇/网络代理与传输.md",
+  "hash": "764dc448268b2295d7f1fb28a4c72137eab1674c37c262b2df388eb24b58f130",
+  "quality": 95,
+  "qualityNotes": [
+    "body-good",
+    "has-scenario",
+    "has-steps",
+    "has-checks",
+    "desc-ok",
+    "name-kebab"
+  ],
+  "createdAt": "2026-12-18T14:05:58.848Z",
+  "publishedAt": "2026-12-18T14:05:58.850Z"
+}

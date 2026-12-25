@@ -1,0 +1,23 @@
+{
+  "generatedBy": "dsh-auto-evolution",
+  "name": "browser-login-takeover",
+  "requestedName": "browser-login-takeover",
+  "description": "批量登录与浏览器自动化的操作规范：站点分级、ego 栈约束、SPA 表单真实输入、结果回报与验收清单。",
+  "scope": "generic",
+  "projectPath": null,
+  "fallback": null,
+  "line": "memory",
+  "source": "user/memories/preferences/赵世宇/浏览器自动化与登录接管.md",
+  "hash": "cf6c912df0a420f974d2ff566416f389d72f99601f8f313286f8b8dea6f79de4",
+  "quality": 95,
+  "qualityNotes": [
+    "body-good",
+    "has-scenario",
+    "has-steps",
+    "has-checks",
+    "desc-ok",
+    "name-kebab"
+  ],
+  "createdAt": "2026-12-21T14:02:50.028Z",
+  "publishedAt": "2026-12-21T14:02:50.153Z"
+}
